@@ -50,11 +50,16 @@ const isCategoriesOpen = ref(false)
 const searchQuery = ref('')
 
 const headerClasses = computed(() => [
-  'sticky top-0 z-50 border-b transition-[background-color,border-color,box-shadow] duration-200',
+  'sticky top-0 z-50 border-b transition-[background-color,border-color,box-shadow] duration-200 md:relative md:z-40',
   isScrolled.value
     ? 'border-[var(--color-outline-variant)] bg-[color-mix(in_srgb,var(--color-surface-container)_96%,transparent)] shadow-[var(--shadow-low)]'
     : 'border-transparent bg-[color-mix(in_srgb,var(--color-surface)_94%,transparent)]',
 ])
+const navigationRowClasses = computed(() =>
+  isScrolled.value
+    ? 'fixed inset-x-0 top-0 z-50 border-b border-[var(--color-outline-variant)] bg-[color-mix(in_srgb,var(--color-surface-container)_98%,transparent)] py-1.5 shadow-[var(--shadow-low)]'
+    : '-mx-4 pb-3 sm:-mx-6',
+)
 
 const brandInitial = computed(() => props.store.name.trim().charAt(0).toUpperCase())
 const localeLabel = computed(() => (props.locale === 'ar' ? 'AR | EN' : 'EN | AR'))
@@ -278,9 +283,9 @@ onBeforeUnmount(() => {
           </div>
         </RouterLink>
 
-        <div class="flex min-w-0 flex-1 items-center justify-between gap-6">
+        <div class="flex min-w-0 flex-1 items-center justify-end gap-6">
           <nav
-            class="flex items-center gap-1.5 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-2 py-1.5"
+            class="hidden items-center gap-1.5 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-2 py-1.5"
             :aria-label="primaryNavigationLabel"
           >
             <RouterLink
@@ -487,8 +492,8 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div class="hidden md:block xl:hidden">
-        <div class="flex min-h-[4.5rem] items-center justify-between gap-4 py-3">
+      <div class="hidden md:block">
+        <div class="flex min-h-[4.5rem] items-center justify-between gap-4 py-3 xl:hidden">
           <RouterLink
             :to="store.homeHref"
             class="inline-flex min-w-0 items-center gap-3 rounded-[calc(var(--radius-medium)+0.15rem)] px-2 py-1.5 text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container-low)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
@@ -653,71 +658,123 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div class="pb-3">
-          <div class="-mx-4 overflow-x-auto px-4 sm:-mx-6 sm:px-6">
+        <div class="hidden md:block xl:block" :class="navigationRowClasses">
+          <div class="mx-auto max-w-7xl overflow-x-auto px-4 sm:px-6">
             <nav
-              class="flex min-w-max items-center gap-1.5 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-2 py-1.5"
+              class="flex items-center gap-1 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-1.5 py-1"
+              :class="isScrolled ? 'min-w-full justify-between' : 'min-w-max'"
               :aria-label="primaryNavigationLabel"
             >
-              <RouterLink
-                v-if="firstNavItem"
-                :to="firstNavItem.href"
-                class="rounded-full px-4 py-2.5 text-control font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-                :class="
-                  isCurrentRoute(firstNavItem.href)
-                    ? 'bg-[var(--color-surface-container-high)] text-[var(--color-primary)]'
-                    : 'text-[var(--color-on-surface)] hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-primary)]'
-                "
-              >
-                {{ firstNavItem.label }}
-              </RouterLink>
-
-              <div v-if="categories.length" class="shrink-0" data-header-categories>
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-control font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              <div class="flex min-w-max items-center gap-1">
+                <RouterLink
+                  v-if="firstNavItem"
+                  :to="firstNavItem.href"
+                  class="rounded-full px-3.5 py-2 text-control font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                   :class="
-                    isCategoriesOpen || isCategoryActive('/categories')
+                    isCurrentRoute(firstNavItem.href)
                       ? 'bg-[var(--color-surface-container-high)] text-[var(--color-primary)]'
                       : 'text-[var(--color-on-surface)] hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-primary)]'
                   "
-                  :aria-expanded="isCategoriesOpen"
-                  :aria-label="categoriesButtonLabel"
-                  aria-controls="header-categories-panel-tablet"
-                  @click.stop="toggleCategoriesMenu"
                 >
-                  <span>{{ categoriesLabel }}</span>
-                  <svg
-                    class="h-4 w-4 transition"
-                    :class="{ 'rotate-180': isCategoriesOpen }"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    aria-hidden="true"
+                  {{ firstNavItem.label }}
+                </RouterLink>
+
+                <div v-if="categories.length" class="shrink-0" data-header-categories>
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-control font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                    :class="
+                      isCategoriesOpen || isCategoryActive('/categories')
+                        ? 'bg-[var(--color-surface-container-high)] text-[var(--color-primary)]'
+                        : 'text-[var(--color-on-surface)] hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-primary)]'
+                    "
+                    :aria-expanded="isCategoriesOpen"
+                    :aria-label="categoriesButtonLabel"
+                    aria-controls="header-categories-panel-tablet"
+                    @click.stop="toggleCategoriesMenu"
                   >
+                    <span>{{ categoriesLabel }}</span>
+                    <svg
+                      class="h-4 w-4 transition"
+                      :class="{ 'rotate-180': isCategoriesOpen }"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M5 7.5 10 12.5 15 7.5"
+                        stroke="currentColor"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="1.8"
+                      />
+                    </svg>
+                  </button>
+                </div>
+
+                <RouterLink
+                  v-for="item in remainingNavItems"
+                  :key="item.href"
+                  :to="item.href"
+                  class="rounded-full px-3.5 py-2 text-control font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  :class="
+                    isCurrentRoute(item.href)
+                      ? 'bg-[var(--color-surface-container-high)] text-[var(--color-primary)]'
+                      : 'text-[var(--color-on-surface)] hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-primary)]'
+                  "
+                >
+                  {{ item.label }}
+                </RouterLink>
+              </div>
+
+              <div v-if="isScrolled" class="flex shrink-0 items-center gap-1">
+                <RouterLink
+                  :to="cartHref"
+                  class="relative inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-surface-container-high)] text-[var(--color-on-surface)] transition hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  :aria-label="direction === 'rtl' ? 'السلة' : 'Cart'"
+                >
+                  <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                     <path
-                      d="M5 7.5 10 12.5 15 7.5"
+                      d="M3 4h1.1c.4 0 .8.3.9.7L5.8 8h8.9c.7 0 1.2.7 1 1.4l-1 3.3a1 1 0 0 1-1 .7H7.2a1 1 0 0 1-1-.7L4.4 5.5M7.5 16a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm7 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"
                       stroke="currentColor"
                       stroke-linecap="round"
                       stroke-linejoin="round"
-                      stroke-width="1.8"
+                      stroke-width="1.6"
                     />
                   </svg>
-                </button>
-              </div>
 
-              <RouterLink
-                v-for="item in remainingNavItems"
-                :key="item.href"
-                :to="item.href"
-                class="rounded-full px-4 py-2.5 text-control font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-                :class="
-                  isCurrentRoute(item.href)
-                    ? 'bg-[var(--color-surface-container-high)] text-[var(--color-primary)]'
-                    : 'text-[var(--color-on-surface)] hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-primary)]'
-                "
-              >
-                {{ item.label }}
-              </RouterLink>
+                  <span
+                    v-if="cartItemCount > 0"
+                    class="absolute -top-1.5 min-w-5 rounded-full bg-[var(--color-primary)] px-1.5 py-0.5 text-center text-caption font-semibold leading-none text-[var(--color-on-primary)]"
+                    :class="cartBadgePositionClass"
+                  >
+                    {{ cartCountLabel }}
+                  </span>
+                </RouterLink>
+
+                <RouterLink
+                  :to="store.homeHref"
+                  class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--color-surface-container-high)] py-0.5 pe-2.5 ps-0.5 text-[var(--color-on-surface)] transition hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  :aria-label="store.name"
+                >
+                  <img
+                    v-if="store.logoUrl"
+                    :src="store.logoUrl"
+                    :alt="store.name"
+                    class="h-7 w-7 rounded-full object-cover"
+                  />
+                  <span
+                    v-else
+                    class="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-surface-container-low)] text-label font-semibold text-[var(--color-primary)]"
+                    aria-hidden="true"
+                  >
+                    {{ brandInitial }}
+                  </span>
+                  <span class="max-w-36 truncate text-label font-semibold">
+                    {{ store.name }}
+                  </span>
+                </RouterLink>
+              </div>
             </nav>
           </div>
 

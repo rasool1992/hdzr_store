@@ -283,6 +283,21 @@ export const useCartStore = defineStore('cart', () => {
     items.value = items.value.filter((item) => item.productId !== productId)
   }
 
+  function restoreProduct(productId: string, quantity: number) {
+    const nextQuantity = Math.max(1, Math.min(Math.round(quantity), 99))
+    const existingItem = items.value.find((item) => item.productId === productId)
+
+    if (existingItem) {
+      existingItem.quantity = nextQuantity
+      return
+    }
+
+    items.value.push({
+      productId,
+      quantity: nextQuantity,
+    })
+  }
+
   function clearCart() {
     items.value = []
     removeCoupon()
@@ -305,6 +320,7 @@ export const useCartStore = defineStore('cart', () => {
     increment,
     decrement,
     removeProduct,
+    restoreProduct,
     clearCart,
   }
 })

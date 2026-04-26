@@ -37,6 +37,11 @@ const previousArrowPositionClass = computed(() =>
 )
 const nextArrowPositionClass = computed(() => (props.direction === 'rtl' ? 'left-5' : 'right-5'))
 const slideCopySpacingClass = computed(() => (props.direction === 'rtl' ? 'lg:pr-14' : 'lg:pl-14'))
+const mobileCtaAlignmentClass = computed(() =>
+  props.direction === 'rtl'
+    ? 'bottom-5 right-4 sm:bottom-7 sm:right-6 lg:static'
+    : 'bottom-5 left-4 sm:bottom-7 sm:left-6 lg:static',
+)
 const previousLabel = computed(() => (props.locale === 'ar' ? 'السابق' : 'Previous'))
 const nextLabel = computed(() => (props.locale === 'ar' ? 'التالي' : 'Next'))
 const heroImageSizes = '(min-width: 1280px) 35rem, (min-width: 1024px) 42vw, calc(100vw - 3rem)'
@@ -201,7 +206,7 @@ watch(
 
     <template v-else-if="activeSlide">
       <div
-        class="relative grid min-h-[28rem] touch-pan-y select-none gap-10 px-6 py-7 sm:px-8 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:px-10"
+        class="relative min-h-[23rem] touch-pan-y select-none overflow-hidden sm:min-h-[27rem] lg:grid lg:min-h-[28rem] lg:gap-10 lg:overflow-visible lg:px-10 lg:py-7 lg:grid-cols-[1.08fr_0.92fr] lg:items-center"
         :class="hasMultipleSlides ? (isDraggingSlide ? 'cursor-grabbing' : 'cursor-grab') : ''"
         @pointerdown="handleSlidePointerDown"
         @pointerup="handleSlidePointerUp"
@@ -255,27 +260,37 @@ watch(
           </button>
         </template>
 
-        <div class="relative z-10 max-w-2xl" :class="slideCopySpacingClass">
-          <p
-            class="text-label inline-flex rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 py-2 font-medium text-[var(--color-primary)]"
+        <div
+          class="relative z-10 flex min-h-[23rem] max-w-md flex-col justify-start px-4 pt-7 text-start sm:min-h-[27rem] sm:px-6 sm:pt-9 lg:block lg:min-h-0 lg:max-w-2xl lg:p-0"
+          :class="slideCopySpacingClass"
+        >
+          <div
+            class="w-fit max-w-[min(22rem,calc(100vw-3rem))] rounded-[var(--radius-large)] border border-[color-mix(in_srgb,var(--color-outline-variant)_72%,transparent)] bg-[color-mix(in_srgb,var(--color-surface)_88%,transparent)] p-3 shadow-[var(--shadow-low)] lg:max-w-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
           >
-            {{ activeSlide.supportingLabel }}
-          </p>
+            <p
+              class="text-label inline-flex w-fit rounded-full border border-[color-mix(in_srgb,var(--color-on-primary)_22%,transparent)] bg-[color-mix(in_srgb,var(--color-surface)_86%,transparent)] px-3 py-1.5 font-medium text-[var(--color-primary)] shadow-[var(--shadow-low)] lg:border-[var(--color-outline-variant)] lg:bg-[var(--color-surface-container-low)] lg:px-4 lg:py-2 lg:shadow-none"
+            >
+              {{ activeSlide.supportingLabel }}
+            </p>
 
-          <h1
-            class="text-hero-title mt-6 line-clamp-3 min-h-[3.48em] max-w-[15ch] font-semibold text-[var(--color-on-surface)]"
-          >
-            {{ activeSlide.title }}
-          </h1>
+            <h1
+              class="text-card-title mt-3 line-clamp-2 max-w-[18ch] font-semibold text-[var(--color-on-surface)] sm:text-section-title lg:mt-6 lg:line-clamp-3 lg:min-h-[3.48em] lg:max-w-[15ch] lg:text-hero-title"
+            >
+              {{ activeSlide.title }}
+            </h1>
+          </div>
 
           <p
             v-if="activeSlide.description"
-            class="text-body-lg mt-6 line-clamp-3 min-h-[5.1rem] max-w-[40rem] text-[var(--color-on-surface-variant)] sm:min-h-[5.8rem] lg:min-h-[5.2rem]"
+            class="text-body-lg mt-6 hidden line-clamp-3 min-h-[5.2rem] max-w-[40rem] text-[var(--color-on-surface-variant)] lg:block"
           >
             {{ activeSlide.description }}
           </p>
 
-          <div class="mt-6 flex flex-wrap items-center gap-3">
+          <div
+            class="absolute z-20 flex flex-wrap items-center gap-3 lg:mt-6"
+            :class="mobileCtaAlignmentClass"
+          >
             <RouterLink
               :to="activeSlide.ctaTarget"
               class="text-control inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--color-primary)] px-6 font-semibold text-[var(--color-on-primary)] transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"
@@ -285,16 +300,16 @@ watch(
 
             <RouterLink
               to="/products"
-              class="text-control inline-flex min-h-12 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-5 font-medium text-[var(--color-on-surface)] shadow-[var(--shadow-low)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+              class="text-control hidden min-h-12 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-5 font-medium text-[var(--color-on-surface)] shadow-[var(--shadow-low)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] lg:inline-flex"
             >
               {{ locale === 'ar' ? 'كل المنتجات' : 'All products' }}
             </RouterLink>
           </div>
         </div>
 
-        <div class="relative">
+        <div class="absolute inset-0 z-0 lg:relative lg:inset-auto">
           <div
-            class="relative overflow-hidden rounded-[calc(var(--radius-large)+0.4rem)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-high)] p-3 shadow-[var(--shadow-low)]"
+            class="relative h-full overflow-hidden bg-[var(--color-surface-container-high)] lg:rounded-[calc(var(--radius-large)+0.4rem)] lg:border lg:border-[var(--color-outline-variant)] lg:p-3 lg:shadow-[var(--shadow-low)]"
           >
             <img
               v-if="activeSlide.imageUrl"
@@ -305,12 +320,12 @@ watch(
               loading="eager"
               fetchpriority="high"
               decoding="async"
-              class="h-[18rem] w-full rounded-[var(--radius-large)] object-cover sm:h-[22rem] lg:h-[25rem]"
+              class="h-full w-full object-cover lg:h-[25rem] lg:rounded-[var(--radius-large)]"
               draggable="false"
             />
             <div
               v-else
-              class="flex h-[18rem] flex-col justify-end rounded-[var(--radius-large)] bg-[var(--color-surface-container-low)] p-6 text-[var(--color-on-surface)] sm:h-[22rem] lg:h-[25rem]"
+              class="flex h-full flex-col justify-end bg-[var(--color-surface-container-low)] p-6 text-[var(--color-on-surface)] lg:h-[25rem] lg:rounded-[var(--radius-large)]"
             >
               <p class="text-caption font-medium uppercase text-[var(--color-on-surface-variant)]">
                 {{ activeSlide.type }}
@@ -321,12 +336,16 @@ watch(
                 {{ activeSlide.title }}
               </p>
             </div>
+            <div
+              class="absolute inset-x-0 bottom-0 h-28 bg-[linear-gradient(180deg,_transparent,_color-mix(in_srgb,var(--color-surface)_30%,transparent))] lg:hidden"
+              aria-hidden="true"
+            />
           </div>
         </div>
 
         <div
           v-if="hasMultipleSlides"
-          class="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center justify-center gap-2 lg:hidden"
+          class="absolute bottom-4 left-1/2 hidden -translate-x-1/2 items-center justify-center gap-2"
         >
           <button
             type="button"

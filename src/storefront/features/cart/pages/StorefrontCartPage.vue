@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { cartCoupons } from '@/storefront/features/cart/coupon.data'
@@ -18,6 +18,9 @@ const props = withDefaults(
 
 const cartStore = useCartStore()
 const couponCode = ref(cartStore.appliedCouponCode)
+const areCouponSuggestionsOpen = ref(false)
+const recentlyRemovedItem = ref<{ productId: string; quantity: number; name: string } | null>(null)
+let removeToastTimer: ReturnType<typeof setTimeout> | null = null
 
 const copy = computed(() =>
   props.locale === 'ar'
@@ -28,6 +31,10 @@ const copy = computed(() =>
         browseProducts: 'تصفح المنتجات',
         quantity: 'الكمية',
         remove: 'حذف',
+        removeItem: 'حذف المنتج',
+        removedFromCart: 'تم حذف {name} من السلة',
+        undo: 'تراجع',
+        clearConfirm: 'هل تريد تفريغ السلة بالكامل؟',
         subtotal: 'المجموع',
         orderSummary: 'ملخص الطلب',
         coupon: 'كوبون الخصم',
@@ -58,6 +65,10 @@ const copy = computed(() =>
         browseProducts: 'Browse products',
         quantity: 'Quantity',
         remove: 'Remove',
+        removeItem: 'Remove item',
+        removedFromCart: '{name} was removed from your cart',
+        undo: 'Undo',
+        clearConfirm: 'Clear the whole cart?',
         subtotal: 'Subtotal',
         orderSummary: 'Order summary',
         coupon: 'Discount coupon',
@@ -144,6 +155,10 @@ watch(
   },
 )
 
+onBeforeUnmount(() => {
+  clearRemoveToastTimer()
+})
+
 function formatPrice(price: number) {
   return new Intl.NumberFormat(props.locale === 'ar' ? 'ar' : 'en', {
     style: 'currency',
@@ -189,6 +204,55 @@ function useSuggestedCoupon(code: string) {
   cartStore.applyCoupon(code)
 }
 
+function clearRemoveToastTimer() {
+  if (!removeToastTimer) {
+    return
+  }
+
+  clearTimeout(removeToastTimer)
+  removeToastTimer = null
+}
+
+function removeCartItem(item: {
+  product: { id: string; name: string; nameEn?: string }
+  quantity: number
+}) {
+  clearRemoveToastTimer()
+
+  recentlyRemovedItem.value = {
+    productId: item.product.id,
+    quantity: item.quantity,
+    name: productName(item.product),
+  }
+
+  cartStore.removeProduct(item.product.id)
+
+  removeToastTimer = setTimeout(() => {
+    recentlyRemovedItem.value = null
+    removeToastTimer = null
+  }, 5000)
+}
+
+function undoRemoveCartItem() {
+  if (!recentlyRemovedItem.value) {
+    return
+  }
+
+  cartStore.restoreProduct(recentlyRemovedItem.value.productId, recentlyRemovedItem.value.quantity)
+  recentlyRemovedItem.value = null
+  clearRemoveToastTimer()
+}
+
+function confirmClearCart() {
+  if (!window.confirm(copy.value.clearConfirm)) {
+    return
+  }
+
+  clearRemoveToastTimer()
+  recentlyRemovedItem.value = null
+  cartStore.clearCart()
+}
+
 function removeCoupon() {
   cartStore.removeCoupon()
   couponCode.value = ''
@@ -214,7 +278,7 @@ function productAlt(product: { imageAlt: string; imageAltEn?: string }) {
           <button
             type="button"
             class="text-control inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-5 font-medium text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
-            @click="cartStore.clearCart"
+            @click="confirmClearCart"
           >
             {{ copy.clear }}
           </button>
@@ -297,10 +361,20 @@ function productAlt(product: { imageAlt: string; imageAltEn?: string }) {
               </p>
               <button
                 type="button"
-                class="text-label font-medium text-[var(--color-on-surface-variant)] transition hover:text-[var(--color-error)]"
-                @click="cartStore.removeProduct(item.product.id)"
+                class="text-label inline-flex min-h-9 items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--color-error)_34%,var(--color-outline-variant))] bg-[color-mix(in_srgb,var(--color-error)_5%,transparent)] px-3 font-medium text-[var(--color-error)] transition hover:border-[var(--color-error)] hover:bg-[color-mix(in_srgb,var(--color-error)_12%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-error)]"
+                :aria-label="`${copy.removeItem}: ${productName(item.product)}`"
+                @click="removeCartItem(item)"
               >
-                {{ copy.remove }}
+                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path
+                    d="M7.5 4.5h5M4.5 6.5h11M6 6.5l.5 8.2c.1.8.7 1.3 1.5 1.3h4c.8 0 1.4-.5 1.5-1.3l.5-8.2M8.5 8.8v4.4M11.5 8.8v4.4"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="1.6"
+                  />
+                </svg>
+                <span>{{ copy.remove }}</span>
               </button>
             </div>
           </div>
@@ -380,10 +454,23 @@ function productAlt(product: { imageAlt: string; imageAltEn?: string }) {
         </form>
 
         <div class="mt-5">
-          <p class="text-label font-semibold text-[var(--color-on-surface)]">
-            {{ copy.availableCoupons }}
-          </p>
-          <div class="mt-3 grid gap-2">
+          <button
+            type="button"
+            class="text-label flex min-h-11 w-full items-center justify-between gap-3 rounded-[var(--radius-medium)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-3 font-semibold text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+            :aria-expanded="areCouponSuggestionsOpen"
+            aria-controls="available-cart-coupons"
+            @click="areCouponSuggestionsOpen = !areCouponSuggestionsOpen"
+          >
+            <span>{{ copy.availableCoupons }}</span>
+            <span
+              class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-container-high)] text-control font-semibold"
+              aria-hidden="true"
+            >
+              {{ areCouponSuggestionsOpen ? '-' : '+' }}
+            </span>
+          </button>
+
+          <div v-if="areCouponSuggestionsOpen" id="available-cart-coupons" class="mt-3 grid gap-2">
             <button
               v-for="suggestion in couponSuggestions"
               :key="suggestion.coupon.code"
@@ -462,5 +549,22 @@ function productAlt(product: { imageAlt: string; imageAltEn?: string }) {
         </RouterLink>
       </div>
     </section>
+
+    <div
+      v-if="recentlyRemovedItem"
+      class="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-[var(--radius-large)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-high)] p-3 shadow-[var(--shadow-medium)]"
+      role="status"
+    >
+      <p class="text-label min-w-0 text-[var(--color-on-surface)]">
+        {{ copy.removedFromCart.replace('{name}', recentlyRemovedItem.name) }}
+      </p>
+      <button
+        type="button"
+        class="text-label shrink-0 rounded-full bg-[var(--color-primary)] px-4 py-2 font-semibold text-[var(--color-on-primary)] transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+        @click="undoRemoveCartItem"
+      >
+        {{ copy.undo }}
+      </button>
+    </div>
   </main>
 </template>
