@@ -1,0 +1,373 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
+
+import type { HeaderDirection, HeaderLocale } from '@/storefront/layout/header/header.types'
+import {
+  getOptimizedImageUrl,
+  getResponsiveImageSrcset,
+} from '@/storefront/utils/image-optimization'
+
+import type { HomeHeroSlide } from '../hero.types'
+
+const props = withDefaults(
+  defineProps<{
+    slides?: HomeHeroSlide[]
+    locale?: HeaderLocale
+    direction?: HeaderDirection
+    loading?: boolean
+  }>(),
+  {
+    slides: () => [],
+    locale: 'ar',
+    direction: 'rtl',
+    loading: false,
+  },
+)
+
+const currentSlideIndex = ref(0)
+const dragStartX = ref<number | null>(null)
+const dragStartY = ref<number | null>(null)
+const isDraggingSlide = ref(false)
+
+const activeSlide = computed(() => props.slides[currentSlideIndex.value] ?? null)
+const hasMultipleSlides = computed(() => props.slides.length > 1)
+const previousArrowPositionClass = computed(() =>
+  props.direction === 'rtl' ? 'right-5' : 'left-5',
+)
+const nextArrowPositionClass = computed(() => (props.direction === 'rtl' ? 'left-5' : 'right-5'))
+const slideCopySpacingClass = computed(() => (props.direction === 'rtl' ? 'lg:pr-14' : 'lg:pl-14'))
+const previousLabel = computed(() => (props.locale === 'ar' ? 'السابق' : 'Previous'))
+const nextLabel = computed(() => (props.locale === 'ar' ? 'التالي' : 'Next'))
+const heroImageSizes = '(min-width: 1280px) 35rem, (min-width: 1024px) 42vw, calc(100vw - 3rem)'
+const fallbackCopy = computed(() =>
+  props.locale === 'ar'
+    ? {
+        title: 'اكتشف منتجات المتجر بسهولة',
+        description: 'ابدأ التصفح من الأقسام والمنتجات الأبرز بدون أي تعقيد.',
+        ctaLabel: 'تصفح المنتجات',
+        ctaTarget: '/products',
+      }
+    : {
+        title: 'Discover the store with less friction',
+        description: 'Start browsing key products and categories without any extra complexity.',
+        ctaLabel: 'Browse products',
+        ctaTarget: '/products',
+      },
+)
+
+function goToSlide(index: number) {
+  if (!props.slides.length) {
+    return
+  }
+
+  const lastIndex = props.slides.length - 1
+
+  if (index < 0) {
+    currentSlideIndex.value = lastIndex
+    return
+  }
+
+  if (index > lastIndex) {
+    currentSlideIndex.value = 0
+    return
+  }
+
+  currentSlideIndex.value = index
+}
+
+function goToPreviousSlide() {
+  goToSlide(currentSlideIndex.value - 1)
+}
+
+function goToNextSlide() {
+  goToSlide(currentSlideIndex.value + 1)
+}
+
+function goToSlideFromDrag(dragDistanceX: number) {
+  const shouldGoToNext = props.direction === 'rtl' ? dragDistanceX > 0 : dragDistanceX < 0
+
+  if (shouldGoToNext) {
+    goToNextSlide()
+    return
+  }
+
+  goToPreviousSlide()
+}
+
+function getHeroImageSrcset(imageUrl: string) {
+  return getResponsiveImageSrcset(imageUrl, [640, 960, 1280, 1600], {
+    fit: 'crop',
+    quality: 76,
+  })
+}
+
+function isInteractiveTarget(target: EventTarget | null) {
+  return (
+    target instanceof Element &&
+    Boolean(target.closest('a, button, input, textarea, select, label'))
+  )
+}
+
+function resetDragState() {
+  dragStartX.value = null
+  dragStartY.value = null
+  isDraggingSlide.value = false
+}
+
+function handleSlidePointerDown(event: PointerEvent) {
+  if (!hasMultipleSlides.value || isInteractiveTarget(event.target)) {
+    return
+  }
+
+  if (event.pointerType === 'mouse' && event.button !== 0) {
+    return
+  }
+
+  dragStartX.value = event.clientX
+  dragStartY.value = event.clientY
+  isDraggingSlide.value = true
+
+  if (event.currentTarget instanceof HTMLElement) {
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+}
+
+function handleSlidePointerUp(event: PointerEvent) {
+  if (dragStartX.value === null || dragStartY.value === null) {
+    return
+  }
+
+  const dragDistanceX = event.clientX - dragStartX.value
+  const dragDistanceY = event.clientY - dragStartY.value
+  const horizontalDistance = Math.abs(dragDistanceX)
+  const verticalDistance = Math.abs(dragDistanceY)
+
+  resetDragState()
+
+  if (event.currentTarget instanceof HTMLElement) {
+    event.currentTarget.releasePointerCapture(event.pointerId)
+  }
+
+  if (horizontalDistance < 52 || horizontalDistance < verticalDistance) {
+    return
+  }
+
+  goToSlideFromDrag(dragDistanceX)
+}
+
+watch(
+  () => props.slides,
+  (slides) => {
+    if (!slides.length) {
+      currentSlideIndex.value = 0
+      return
+    }
+
+    if (currentSlideIndex.value > slides.length - 1) {
+      currentSlideIndex.value = 0
+    }
+  },
+)
+</script>
+
+<template>
+  <section
+    class="relative overflow-hidden rounded-[calc(var(--radius-large)+0.25rem)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container)] shadow-[var(--shadow-low)]"
+  >
+    <div
+      class="absolute inset-0 bg-[linear-gradient(180deg,_var(--color-surface-container-low),_transparent_55%)] opacity-75"
+      aria-hidden="true"
+    />
+    <div
+      v-if="loading"
+      class="relative grid min-h-[28rem] gap-8 px-6 py-7 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-10"
+      aria-busy="true"
+    >
+      <div class="space-y-4">
+        <div class="h-6 w-32 rounded-full bg-[var(--color-surface-container-high)]" />
+        <div
+          class="h-14 max-w-xl rounded-[var(--radius-medium)] bg-[var(--color-surface-container-high)]"
+        />
+        <div
+          class="h-20 max-w-2xl rounded-[var(--radius-medium)] bg-[var(--color-surface-container-high)]"
+        />
+        <div class="h-12 w-44 rounded-full bg-[var(--color-surface-container-highest)]" />
+      </div>
+      <div
+        class="hidden h-72 rounded-[calc(var(--radius-large)+0.25rem)] bg-[var(--color-surface-container-high)] lg:block"
+      />
+    </div>
+
+    <template v-else-if="activeSlide">
+      <div
+        class="relative grid min-h-[28rem] touch-pan-y select-none gap-10 px-6 py-7 sm:px-8 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:px-10"
+        :class="hasMultipleSlides ? (isDraggingSlide ? 'cursor-grabbing' : 'cursor-grab') : ''"
+        @pointerdown="handleSlidePointerDown"
+        @pointerup="handleSlidePointerUp"
+        @pointercancel="resetDragState"
+      >
+        <template v-if="hasMultipleSlides">
+          <button
+            type="button"
+            class="absolute top-1/2 z-20 hidden h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] shadow-[var(--shadow-low)] transition hover:border-[var(--color-primary)] hover:bg-[var(--color-surface)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] lg:flex"
+            :class="previousArrowPositionClass"
+            :aria-label="previousLabel"
+            @click="goToPreviousSlide"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              class="h-7 w-7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                :d="direction === 'rtl' ? 'M8 12h8 M12 8l4 4-4 4' : 'M16 12H8 M12 8l-4 4 4 4'"
+              />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="absolute top-1/2 z-20 hidden h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] shadow-[var(--shadow-low)] transition hover:border-[var(--color-primary)] hover:bg-[var(--color-surface)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] lg:flex"
+            :class="nextArrowPositionClass"
+            :aria-label="nextLabel"
+            @click="goToNextSlide"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              class="h-7 w-7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                :d="direction === 'rtl' ? 'M16 12H8 M12 8l-4 4 4 4' : 'M8 12h8 M12 8l4 4-4 4'"
+              />
+            </svg>
+          </button>
+        </template>
+
+        <div class="relative z-10 max-w-2xl" :class="slideCopySpacingClass">
+          <p
+            class="text-label inline-flex rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 py-2 font-medium text-[var(--color-primary)]"
+          >
+            {{ activeSlide.supportingLabel }}
+          </p>
+
+          <h1
+            class="text-hero-title mt-6 line-clamp-3 min-h-[3.48em] max-w-[15ch] font-semibold text-[var(--color-on-surface)]"
+          >
+            {{ activeSlide.title }}
+          </h1>
+
+          <p
+            v-if="activeSlide.description"
+            class="text-body-lg mt-6 line-clamp-3 min-h-[5.1rem] max-w-[40rem] text-[var(--color-on-surface-variant)] sm:min-h-[5.8rem] lg:min-h-[5.2rem]"
+          >
+            {{ activeSlide.description }}
+          </p>
+
+          <div class="mt-6 flex flex-wrap items-center gap-3">
+            <RouterLink
+              :to="activeSlide.ctaTarget"
+              class="text-control inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--color-primary)] px-6 font-semibold text-[var(--color-on-primary)] transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"
+            >
+              {{ activeSlide.ctaLabel }}
+            </RouterLink>
+
+            <RouterLink
+              to="/products"
+              class="text-control inline-flex min-h-12 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-5 font-medium text-[var(--color-on-surface)] shadow-[var(--shadow-low)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+            >
+              {{ locale === 'ar' ? 'كل المنتجات' : 'All products' }}
+            </RouterLink>
+          </div>
+        </div>
+
+        <div class="relative">
+          <div
+            class="relative overflow-hidden rounded-[calc(var(--radius-large)+0.4rem)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-high)] p-3 shadow-[var(--shadow-low)]"
+          >
+            <img
+              v-if="activeSlide.imageUrl"
+              :src="getOptimizedImageUrl(activeSlide.imageUrl, 1200, { fit: 'crop', quality: 76 })"
+              :srcset="getHeroImageSrcset(activeSlide.imageUrl)"
+              :sizes="heroImageSizes"
+              :alt="activeSlide.imageAlt"
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
+              class="h-[18rem] w-full rounded-[var(--radius-large)] object-cover sm:h-[22rem] lg:h-[25rem]"
+              draggable="false"
+            />
+            <div
+              v-else
+              class="flex h-[18rem] flex-col justify-end rounded-[var(--radius-large)] bg-[var(--color-surface-container-low)] p-6 text-[var(--color-on-surface)] sm:h-[22rem] lg:h-[25rem]"
+            >
+              <p class="text-caption font-medium uppercase text-[var(--color-on-surface-variant)]">
+                {{ activeSlide.type }}
+              </p>
+              <p
+                class="text-hero-card-title mt-3 line-clamp-3 min-h-[3.36em] max-w-[11ch] font-semibold"
+              >
+                {{ activeSlide.title }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div
+          v-if="hasMultipleSlides"
+          class="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center justify-center gap-2 lg:hidden"
+        >
+          <button
+            type="button"
+            class="text-control inline-flex h-11 min-w-11 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 font-medium text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+            :aria-label="previousLabel"
+            @click="goToPreviousSlide"
+          >
+            {{ previousLabel }}
+          </button>
+
+          <button
+            type="button"
+            class="text-control inline-flex h-11 min-w-11 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 font-medium text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+            :aria-label="nextLabel"
+            @click="goToNextSlide"
+          >
+            {{ nextLabel }}
+          </button>
+        </div>
+      </div>
+    </template>
+
+    <div v-else class="grid min-h-[22rem] place-items-center px-6 py-10 text-center sm:px-8">
+      <div class="max-w-xl">
+        <h1
+          class="text-hero-title line-clamp-3 min-h-[3.42em] max-w-[15ch] font-semibold text-[var(--color-on-surface)]"
+        >
+          {{ fallbackCopy.title }}
+        </h1>
+        <p
+          class="text-body-lg mt-6 line-clamp-3 min-h-[6rem] max-w-[40rem] text-[var(--color-on-surface-variant)] sm:min-h-[6.4rem]"
+        >
+          {{ fallbackCopy.description }}
+        </p>
+        <RouterLink
+          :to="fallbackCopy.ctaTarget"
+          class="text-control mt-7 inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--color-primary)] px-6 font-semibold text-[var(--color-on-primary)] transition hover:opacity-90"
+        >
+          {{ fallbackCopy.ctaLabel }}
+        </RouterLink>
+      </div>
+    </div>
+  </section>
+</template>

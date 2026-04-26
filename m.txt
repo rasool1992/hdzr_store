@@ -1,0 +1,13 @@
+Recommended Actions
+
+$impeccable harden لإصلاح test setup وحالات focus.
+$impeccable optimize لتحسين صورة الهيرو وLCP.
+$impeccable adapt لضبط سلوك السحب مع RTL.
+$impeccable colorize لتحويل tokens إلى OKLCH.
+$impeccable polish كآخر تمريرة بعد الإصلاحات.
+
+
+WELCOME10   خصم 10% على السلة، حد أدنى 100,000
+SAVE25000   خصم 25,000 على السلة، حد أدنى 250,000
+SOFA15      خصم 15% على منتج الكنبة فقط
+HOME20      خصم 20% على تصنيف أساسيات البيت

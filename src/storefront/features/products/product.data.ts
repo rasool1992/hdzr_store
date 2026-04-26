@@ -1,0 +1,213 @@
+import type { StorefrontProduct } from './product.types'
+
+const productImages = {
+  sofa: 'https://images.unsplash.com/photo-1757262798620-c2cc40cfb440?auto=format&fit=crop&fm=jpg&q=80&w=1200',
+  coffeeTable:
+    'https://images.unsplash.com/photo-1759722667693-6c56f6243528?auto=format&fit=crop&fm=jpg&q=80&w=1200',
+  lamp: 'https://images.unsplash.com/photo-1519474801396-a2cdbfe1cffd?auto=format&fit=crop&fm=jpg&q=80&w=1200',
+  kitchen:
+    'https://images.unsplash.com/photo-1745426431524-20bcfc35021b?auto=format&fit=crop&fm=jpg&q=80&w=1200',
+  chair:
+    'https://images.unsplash.com/photo-1759722668087-efcc63c91ed2?auto=format&fit=crop&fm=jpg&q=80&w=1200',
+  shelf:
+    'https://images.unsplash.com/photo-1769063238167-d00e112147c0?auto=format&fit=crop&fm=jpg&q=80&w=1200',
+} as const
+
+export const storefrontProducts: StorefrontProduct[] = [
+  {
+    id: 'prod-1',
+    slug: 'modern-sofa',
+    name: 'كنبة عصرية مريحة لغرفة المعيشة',
+    nameEn: 'Comfortable modern living room sofa',
+    imageUrl: productImages.sofa,
+    imageAlt: 'كنبة عصرية مريحة',
+    imageAltEn: 'Comfortable modern sofa',
+    galleryImages: [
+      {
+        url: productImages.sofa,
+        alt: 'كنبة عصرية مريحة',
+        altEn: 'Comfortable modern sofa',
+      },
+      {
+        url: productImages.chair,
+        alt: 'تفاصيل الجلسة العصرية',
+        altEn: 'Modern seating detail',
+      },
+      {
+        url: productImages.coffeeTable,
+        alt: 'تنسيق غرفة المعيشة مع الكنبة',
+        altEn: 'Living room styling with sofa',
+      },
+    ],
+    description: 'قطعة أساسية للجلوس اليومي مع شكل هادئ يناسب المساحات الحديثة.',
+    descriptionEn: 'A calm everyday seating piece for modern living spaces.',
+    categorySlug: 'living-room',
+    price: 285000,
+    currencyCode: 'IQD',
+    availability: 'in-stock',
+    isFeatured: true,
+  },
+  {
+    id: 'prod-2',
+    slug: 'wood-coffee-table',
+    name: 'طاولة قهوة خشبية بتصميم بسيط',
+    nameEn: 'Simple wooden coffee table',
+    imageUrl: productImages.coffeeTable,
+    imageAlt: 'طاولة قهوة خشبية',
+    imageAltEn: 'Wooden coffee table',
+    galleryImages: [
+      {
+        url: productImages.coffeeTable,
+        alt: 'طاولة قهوة خشبية',
+        altEn: 'Wooden coffee table',
+      },
+      {
+        url: productImages.sofa,
+        alt: 'تنسيق الطاولة مع الجلسة',
+        altEn: 'Coffee table paired with seating',
+      },
+      {
+        url: productImages.shelf,
+        alt: 'تفاصيل خشبية وديكور هادئ',
+        altEn: 'Wood details with calm decor',
+      },
+    ],
+    description: 'طاولة عملية للضيافة اليومية، سهلة التنسيق مع أغلب الأثاث.',
+    descriptionEn: 'A practical daily-use table that pairs easily with most furniture.',
+    categorySlug: 'living-room',
+    price: 125000,
+    currencyCode: 'IQD',
+    availability: 'in-stock',
+    isFeatured: true,
+  },
+  {
+    id: 'prod-3',
+    slug: 'warm-table-lamp',
+    name: 'مصباح طاولة بإضاءة دافئة',
+    nameEn: 'Warm table lamp',
+    imageUrl: productImages.lamp,
+    imageAlt: 'مصباح طاولة بإضاءة دافئة',
+    imageAltEn: 'Warm table lamp',
+    galleryImages: [
+      {
+        url: productImages.lamp,
+        alt: 'مصباح طاولة بإضاءة دافئة',
+        altEn: 'Warm table lamp',
+      },
+      {
+        url: productImages.shelf,
+        alt: 'إضاءة دافئة بجانب الديكور',
+        altEn: 'Warm lighting beside decor',
+      },
+      {
+        url: productImages.coffeeTable,
+        alt: 'إضاءة مناسبة للمساحات الهادئة',
+        altEn: 'Lighting for calm spaces',
+      },
+    ],
+    description: 'إضاءة ناعمة للقراءة أو الجلسات الهادئة في المساء.',
+    descriptionEn: 'Soft lighting for reading or quiet evening settings.',
+    categorySlug: 'lighting',
+    price: 94000,
+    currencyCode: 'IQD',
+    availability: 'out-of-stock',
+    isFeatured: true,
+  },
+  {
+    id: 'prod-4',
+    slug: 'kitchen-storage-set',
+    name: 'طقم تنظيم للمطبخ والاستخدام اليومي',
+    nameEn: 'Everyday kitchen storage set',
+    imageUrl: productImages.kitchen,
+    imageAlt: 'طقم تنظيم للمطبخ',
+    imageAltEn: 'Kitchen storage set',
+    galleryImages: [
+      {
+        url: productImages.kitchen,
+        alt: 'طقم تنظيم للمطبخ',
+        altEn: 'Kitchen storage set',
+      },
+      {
+        url: productImages.shelf,
+        alt: 'تنظيم عملي للأدوات اليومية',
+        altEn: 'Practical organization for daily items',
+      },
+      {
+        url: productImages.coffeeTable,
+        alt: 'تفاصيل استخدام يومي مرتبة',
+        altEn: 'Organized everyday-use detail',
+      },
+    ],
+    description: 'حل عملي لترتيب أدوات المطبخ والوصول إليها بسرعة.',
+    descriptionEn: 'A practical way to organize kitchen tools and reach them quickly.',
+    categorySlug: 'home-essentials',
+    price: 56000,
+    currencyCode: 'IQD',
+    availability: 'in-stock',
+    isFeatured: true,
+  },
+  {
+    id: 'prod-5',
+    slug: 'accent-chair',
+    name: 'كرسي جانبي مريح للمساحات الصغيرة',
+    nameEn: 'Comfort accent chair for small spaces',
+    imageUrl: productImages.chair,
+    imageAlt: 'كرسي جانبي مريح',
+    imageAltEn: 'Comfort accent chair',
+    galleryImages: [
+      {
+        url: productImages.chair,
+        alt: 'كرسي جانبي مريح',
+        altEn: 'Comfort accent chair',
+      },
+      {
+        url: productImages.sofa,
+        alt: 'جلسة جانبية للمساحات الصغيرة',
+        altEn: 'Accent seating for small spaces',
+      },
+      {
+        url: productImages.lamp,
+        alt: 'تنسيق كرسي مع إضاءة هادئة',
+        altEn: 'Chair styling with soft lighting',
+      },
+    ],
+    description: 'اختيار مناسب لإضافة جلسة صغيرة بدون إرباك مساحة الغرفة.',
+    descriptionEn: 'A compact seating choice that keeps the room easy to arrange.',
+    categorySlug: 'offers',
+    price: 148000,
+    currencyCode: 'IQD',
+    availability: 'in-stock',
+  },
+  {
+    id: 'prod-6',
+    slug: 'modular-wall-shelf',
+    name: 'رف جداري مرن للكتب والديكور',
+    nameEn: 'Modular wall shelf for books and decor',
+    imageUrl: productImages.shelf,
+    imageAlt: 'رف جداري مرن',
+    imageAltEn: 'Modular wall shelf',
+    galleryImages: [
+      {
+        url: productImages.shelf,
+        alt: 'رف جداري مرن',
+        altEn: 'Modular wall shelf',
+      },
+      {
+        url: productImages.kitchen,
+        alt: 'تفاصيل تنظيم للأغراض اليومية',
+        altEn: 'Organization detail for daily items',
+      },
+      {
+        url: productImages.lamp,
+        alt: 'رف مع إضاءة وديكور',
+        altEn: 'Shelf with lighting and decor',
+      },
+    ],
+    description: 'رف يساعد على إبقاء الأشياء المهمة ظاهرة ومرتبة.',
+    descriptionEn: 'A shelf that keeps daily items visible, tidy, and easy to reach.',
+    categorySlug: 'new',
+    price: 72000,
+    currencyCode: 'IQD',
+    availability: 'in-stock',
+  },
+]

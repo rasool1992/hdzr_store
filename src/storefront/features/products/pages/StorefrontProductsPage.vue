@@ -1,0 +1,497 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import { storefrontCategories } from '@/storefront/features/categories/category.data'
+import ProductCard from '@/storefront/features/products/components/product-card/ProductCard.vue'
+import { storefrontProducts } from '@/storefront/features/products/product.data'
+import type {
+  ProductAvailability,
+  StorefrontProduct,
+} from '@/storefront/features/products/product.types'
+import type { HeaderLocale } from '@/storefront/layout/header/header.types'
+
+type SortMode = 'recommended' | 'price-asc' | 'price-desc'
+type AvailabilityFilter = 'all' | ProductAvailability
+type PageSize = 12 | 24 | 50
+
+const pageSizeOptions: PageSize[] = [12, 24, 50]
+const defaultPageSize: PageSize = 12
+const pageSizeStorageKey = 'storefront-products-page-size'
+
+const props = withDefaults(
+  defineProps<{
+    locale?: HeaderLocale
+    searchValue?: string
+    onAddToCart?: (product: StorefrontProduct) => void
+  }>(),
+  {
+    locale: 'ar',
+    searchValue: '',
+    onAddToCart: undefined,
+  },
+)
+
+const route = useRoute()
+const router = useRouter()
+
+function getSingleQueryValue(value: unknown) {
+  return Array.isArray(value) ? String(value[0] ?? '') : String(value ?? '')
+}
+
+function isAvailabilityFilter(value: string): value is AvailabilityFilter {
+  return value === 'all' || value === 'in-stock' || value === 'out-of-stock'
+}
+
+function isSortMode(value: string): value is SortMode {
+  return value === 'recommended' || value === 'price-asc' || value === 'price-desc'
+}
+
+function isPageSize(value: number): value is PageSize {
+  return pageSizeOptions.includes(value as PageSize)
+}
+
+function getStoredPageSize() {
+  if (typeof window === 'undefined') {
+    return defaultPageSize
+  }
+
+  const storedPageSize = Number(window.localStorage.getItem(pageSizeStorageKey))
+
+  return isPageSize(storedPageSize) ? storedPageSize : defaultPageSize
+}
+
+function getInitialPageSize() {
+  const queryPageSize = Number(getSingleQueryValue(route.query.pageSize))
+
+  return isPageSize(queryPageSize) ? queryPageSize : getStoredPageSize()
+}
+
+function getInitialPage() {
+  const queryPage = Number(getSingleQueryValue(route.query.page))
+
+  return Number.isInteger(queryPage) && queryPage > 0 ? queryPage : 1
+}
+
+function getInitialAvailabilityFilter(): AvailabilityFilter {
+  const queryAvailability = getSingleQueryValue(route.query.availability)
+
+  return isAvailabilityFilter(queryAvailability) ? queryAvailability : 'all'
+}
+
+function getInitialSortMode(): SortMode {
+  const querySort = getSingleQueryValue(route.query.sort)
+
+  return isSortMode(querySort) ? querySort : 'recommended'
+}
+
+const searchQuery = ref(String(route.query.q ?? props.searchValue ?? '').trim())
+const categoryFilter = ref(getSingleQueryValue(route.query.category) || 'all')
+const availabilityFilter = ref<AvailabilityFilter>(getInitialAvailabilityFilter())
+const sortMode = ref<SortMode>(getInitialSortMode())
+const pageSize = ref<PageSize>(getInitialPageSize())
+const currentPage = ref(getInitialPage())
+
+const copy = computed(() =>
+  props.locale === 'ar'
+    ? {
+        searchPlaceholder: 'ابحث باسم المنتج أو الفئة',
+        category: 'الفئة',
+        allCategories: 'كل الفئات',
+        availability: 'حالة التوفر',
+        allAvailability: 'كل حالات التوفر',
+        inStock: 'متوفر',
+        outOfStock: 'غير متوفر',
+        sort: 'الترتيب',
+        recommended: 'الموصى بها',
+        priceAsc: 'السعر: الأقل أولًا',
+        priceDesc: 'السعر: الأعلى أولًا',
+        resultPrefix: 'عدد النتائج:',
+        pageSize: 'منتجات في الصفحة',
+        page: 'صفحة',
+        of: 'من',
+        previous: 'السابق',
+        next: 'التالي',
+        emptyTitle: 'لا توجد منتجات مطابقة',
+        emptyDescription: 'غيّر كلمة البحث أو أزل بعض الفلاتر لعرض منتجات أكثر.',
+        reset: 'إزالة الفلاتر',
+      }
+    : {
+        searchPlaceholder: 'Search by product or category',
+        category: 'Category',
+        allCategories: 'All categories',
+        availability: 'Availability status',
+        allAvailability: 'All availability statuses',
+        inStock: 'In stock',
+        outOfStock: 'Out of stock',
+        sort: 'Sort',
+        recommended: 'Recommended',
+        priceAsc: 'Price: low to high',
+        priceDesc: 'Price: high to low',
+        resultPrefix: 'Results count:',
+        pageSize: 'Products per page',
+        page: 'Page',
+        of: 'of',
+        previous: 'Previous',
+        next: 'Next',
+        emptyTitle: 'No matching products',
+        emptyDescription: 'Change your search term or remove filters to see more products.',
+        reset: 'Reset filters',
+      },
+)
+
+const categoryOptions = computed(() =>
+  storefrontCategories
+    .filter((category) => category.status === 'active')
+    .map((category) => ({
+      slug: category.slug,
+      name: props.locale === 'ar' ? category.name : category.nameEn || category.name,
+    })),
+)
+
+const visibleProducts = computed(() => {
+  const normalizedSearch = searchQuery.value.trim().toLocaleLowerCase()
+
+  const filtered = storefrontProducts.filter((product) => {
+    const productName = props.locale === 'ar' ? product.name : product.nameEn || product.name
+    const productDescription =
+      props.locale === 'ar' ? product.description : product.descriptionEn || product.description
+    const category = storefrontCategories.find((item) => item.slug === product.categorySlug)
+    const categoryName = category
+      ? props.locale === 'ar'
+        ? category.name
+        : category.nameEn || category.name
+      : ''
+    const matchesSearch =
+      !normalizedSearch ||
+      productName.toLocaleLowerCase().includes(normalizedSearch) ||
+      product.slug.toLocaleLowerCase().includes(normalizedSearch) ||
+      categoryName.toLocaleLowerCase().includes(normalizedSearch) ||
+      (productDescription?.toLocaleLowerCase().includes(normalizedSearch) ?? false)
+    const matchesCategory =
+      categoryFilter.value === 'all' || product.categorySlug === categoryFilter.value
+    const matchesAvailability =
+      availabilityFilter.value === 'all' || product.availability === availabilityFilter.value
+
+    return matchesSearch && matchesCategory && matchesAvailability
+  })
+
+  return [...filtered].sort((firstProduct, secondProduct) => {
+    if (sortMode.value === 'price-asc') {
+      return firstProduct.price - secondProduct.price
+    }
+
+    if (sortMode.value === 'price-desc') {
+      return secondProduct.price - firstProduct.price
+    }
+
+    return Number(secondProduct.isFeatured ?? false) - Number(firstProduct.isFeatured ?? false)
+  })
+})
+
+const resultLabel = computed(() =>
+  props.locale === 'ar'
+    ? `${visibleProducts.value.length} منتج`
+    : `${visibleProducts.value.length} products`,
+)
+const totalPages = computed(() =>
+  Math.max(1, Math.ceil(visibleProducts.value.length / pageSize.value)),
+)
+const paginatedProducts = computed(() => {
+  const startIndex = (currentPage.value - 1) * pageSize.value
+
+  return visibleProducts.value.slice(startIndex, startIndex + pageSize.value)
+})
+const pageStatusLabel = computed(() =>
+  props.locale === 'ar'
+    ? `${copy.value.page} ${currentPage.value} ${copy.value.of} ${totalPages.value}`
+    : `${copy.value.page} ${currentPage.value} ${copy.value.of} ${totalPages.value}`,
+)
+const canGoToPreviousPage = computed(() => currentPage.value > 1)
+const canGoToNextPage = computed(() => currentPage.value < totalPages.value)
+
+watch(
+  () => route.query,
+  (query) => {
+    const nextAvailability = getSingleQueryValue(query.availability)
+    const nextSort = getSingleQueryValue(query.sort)
+    const nextPageSize = Number(getSingleQueryValue(query.pageSize))
+
+    searchQuery.value = getSingleQueryValue(query.q).trim()
+    categoryFilter.value = getSingleQueryValue(query.category) || 'all'
+    availabilityFilter.value = isAvailabilityFilter(nextAvailability) ? nextAvailability : 'all'
+    sortMode.value = isSortMode(nextSort) ? nextSort : 'recommended'
+    pageSize.value = isPageSize(nextPageSize) ? nextPageSize : getStoredPageSize()
+    currentPage.value = getInitialPage()
+  },
+)
+
+watch(pageSize, (nextPageSize) => {
+  if (typeof window !== 'undefined') {
+    window.localStorage.setItem(pageSizeStorageKey, String(nextPageSize))
+  }
+})
+
+watch(totalPages, (nextTotalPages) => {
+  if (currentPage.value <= nextTotalPages) {
+    return
+  }
+
+  currentPage.value = nextTotalPages
+  updateRoute()
+})
+
+function buildQuery() {
+  return {
+    ...(searchQuery.value.trim() ? { q: searchQuery.value.trim() } : {}),
+    ...(categoryFilter.value !== 'all' ? { category: categoryFilter.value } : {}),
+    ...(availabilityFilter.value !== 'all' ? { availability: availabilityFilter.value } : {}),
+    ...(sortMode.value !== 'recommended' ? { sort: sortMode.value } : {}),
+    ...(currentPage.value > 1 ? { page: String(currentPage.value) } : {}),
+    pageSize: String(pageSize.value),
+  }
+}
+
+function updateRoute() {
+  void router.replace({
+    path: '/products',
+    query: buildQuery(),
+  })
+}
+
+function submitSearch() {
+  currentPage.value = 1
+  updateRoute()
+}
+
+function updateFilters() {
+  currentPage.value = 1
+  updateRoute()
+}
+
+function updatePageSize() {
+  currentPage.value = 1
+  updateRoute()
+}
+
+function goToPreviousPage() {
+  if (!canGoToPreviousPage.value) {
+    return
+  }
+
+  currentPage.value -= 1
+  updateRoute()
+}
+
+function goToNextPage() {
+  if (!canGoToNextPage.value) {
+    return
+  }
+
+  currentPage.value += 1
+  updateRoute()
+}
+
+function resetFilters() {
+  searchQuery.value = ''
+  categoryFilter.value = 'all'
+  availabilityFilter.value = 'all'
+  sortMode.value = 'recommended'
+  currentPage.value = 1
+  updateRoute()
+}
+
+function handleAddToCart(product: StorefrontProduct) {
+  props.onAddToCart?.(product)
+}
+</script>
+
+<template>
+  <main class="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+    <section class="space-y-6">
+      <div
+        class="rounded-[var(--radius-large)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container)] p-4 shadow-[var(--shadow-low)]"
+      >
+        <form
+          class="grid gap-3 lg:grid-cols-[minmax(16rem,1fr)_12rem_12rem_12rem_9rem]"
+          role="search"
+          @submit.prevent="submitSearch"
+        >
+          <label
+            class="flex min-h-12 items-center gap-2 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 transition focus-within:border-[var(--color-primary)]"
+          >
+            <span class="sr-only">{{ copy.searchPlaceholder }}</span>
+            <svg
+              class="h-5 w-5 shrink-0 text-[var(--color-on-surface-variant)]"
+              viewBox="0 0 20 20"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.8" />
+              <path
+                d="m13 13 4 4"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-width="1.8"
+              />
+            </svg>
+            <input
+              v-model="searchQuery"
+              type="search"
+              class="text-control w-full border-0 bg-transparent text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-on-surface-variant)]"
+              :placeholder="copy.searchPlaceholder"
+              :aria-label="copy.searchPlaceholder"
+            />
+          </label>
+
+          <label class="grid gap-1.5">
+            <span class="text-label px-2 font-medium text-[var(--color-on-surface-variant)]">
+              {{ copy.category }}
+            </span>
+            <select
+              v-model="categoryFilter"
+              class="text-control min-h-12 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 text-[var(--color-on-surface)] outline-none transition focus:border-[var(--color-primary)]"
+              @change="updateFilters"
+            >
+              <option value="all">{{ copy.allCategories }}</option>
+              <option
+                v-for="category in categoryOptions"
+                :key="category.slug"
+                :value="category.slug"
+              >
+                {{ category.name }}
+              </option>
+            </select>
+          </label>
+
+          <label class="grid gap-1.5">
+            <span class="text-label px-2 font-medium text-[var(--color-on-surface-variant)]">
+              {{ copy.availability }}
+            </span>
+            <select
+              v-model="availabilityFilter"
+              class="text-control min-h-12 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 text-[var(--color-on-surface)] outline-none transition focus:border-[var(--color-primary)]"
+              @change="updateFilters"
+            >
+              <option value="all">{{ copy.allAvailability }}</option>
+              <option value="in-stock">{{ copy.inStock }}</option>
+              <option value="out-of-stock">{{ copy.outOfStock }}</option>
+            </select>
+          </label>
+
+          <label class="grid gap-1.5">
+            <span class="text-label px-2 font-medium text-[var(--color-on-surface-variant)]">
+              {{ copy.sort }}
+            </span>
+            <select
+              v-model="sortMode"
+              class="text-control min-h-12 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 text-[var(--color-on-surface)] outline-none transition focus:border-[var(--color-primary)]"
+              @change="updateFilters"
+            >
+              <option value="recommended">{{ copy.recommended }}</option>
+              <option value="price-asc">{{ copy.priceAsc }}</option>
+              <option value="price-desc">{{ copy.priceDesc }}</option>
+            </select>
+          </label>
+
+          <label class="grid gap-1.5">
+            <span class="text-label px-2 font-medium text-[var(--color-on-surface-variant)]">
+              {{ copy.pageSize }}
+            </span>
+            <select
+              v-model.number="pageSize"
+              class="text-control min-h-12 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 text-[var(--color-on-surface)] outline-none transition focus:border-[var(--color-primary)]"
+              @change="updatePageSize"
+            >
+              <option v-for="option in pageSizeOptions" :key="option" :value="option">
+                {{ option }}
+              </option>
+            </select>
+          </label>
+        </form>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <p class="text-body-sm text-[var(--color-on-surface-variant)]">
+            <span class="font-semibold text-[var(--color-on-surface)]">
+              {{ copy.resultPrefix }}
+            </span>
+            {{ resultLabel }}
+          </p>
+          <p
+            v-if="visibleProducts.length"
+            class="text-body-sm text-[var(--color-on-surface-variant)]"
+          >
+            {{ pageStatusLabel }}
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            class="text-control inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-5 font-medium text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+            @click="resetFilters"
+          >
+            {{ copy.reset }}
+          </button>
+        </div>
+      </div>
+
+      <div v-if="visibleProducts.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <ProductCard
+          v-for="product in paginatedProducts"
+          :key="product.id"
+          :product="product"
+          :locale="locale"
+          @add-to-cart="handleAddToCart"
+        />
+      </div>
+
+      <div
+        v-if="visibleProducts.length"
+        class="flex flex-wrap items-center justify-center gap-3 rounded-[var(--radius-large)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container)] p-3 shadow-[var(--shadow-low)]"
+      >
+        <button
+          type="button"
+          class="text-control inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-5 font-medium text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
+          :disabled="!canGoToPreviousPage"
+          @click="goToPreviousPage"
+        >
+          {{ copy.previous }}
+        </button>
+        <p class="text-body-sm min-w-28 text-center text-[var(--color-on-surface-variant)]">
+          {{ pageStatusLabel }}
+        </p>
+        <button
+          type="button"
+          class="text-control inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-5 font-medium text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
+          :disabled="!canGoToNextPage"
+          @click="goToNextPage"
+        >
+          {{ copy.next }}
+        </button>
+      </div>
+
+      <div
+        v-else
+        class="grid min-h-64 place-items-center rounded-[var(--radius-large)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container)] p-8 text-center shadow-[var(--shadow-low)]"
+      >
+        <div class="max-w-md">
+          <p class="text-page-title font-semibold text-[var(--color-on-surface)]">
+            {{ copy.emptyTitle }}
+          </p>
+          <p class="text-body-sm mt-3 text-[var(--color-on-surface-variant)]">
+            {{ copy.emptyDescription }}
+          </p>
+          <button
+            type="button"
+            class="text-control mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--color-primary)] px-5 font-semibold text-[var(--color-on-primary)] transition hover:opacity-90"
+            @click="resetFilters"
+          >
+            {{ copy.reset }}
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+</template>
