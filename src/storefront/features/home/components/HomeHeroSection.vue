@@ -39,11 +39,22 @@ const nextArrowPositionClass = computed(() => (props.direction === 'rtl' ? 'left
 const slideCopySpacingClass = computed(() => (props.direction === 'rtl' ? 'lg:pr-14' : 'lg:pl-14'))
 const mobileCtaAlignmentClass = computed(() =>
   props.direction === 'rtl'
-    ? 'bottom-5 right-4 sm:bottom-7 sm:right-6 lg:static'
-    : 'bottom-5 left-4 sm:bottom-7 sm:left-6 lg:static',
+    ? 'bottom-5 left-4 sm:bottom-7 sm:left-6 lg:static'
+    : 'bottom-5 right-4 sm:bottom-7 sm:right-6 lg:static',
+)
+const carouselRegionLabel = computed(() =>
+  props.locale === 'ar' ? 'سلايدر العروض الرئيسية' : 'Main promotions carousel',
 )
 const previousLabel = computed(() => (props.locale === 'ar' ? 'السابق' : 'Previous'))
 const nextLabel = computed(() => (props.locale === 'ar' ? 'التالي' : 'Next'))
+const slidePositionLabel = computed(() => {
+  const totalSlides = props.slides.length
+  const currentPosition = currentSlideIndex.value + 1
+
+  return props.locale === 'ar'
+    ? `الشريحة ${currentPosition} من ${totalSlides}`
+    : `Slide ${currentPosition} of ${totalSlides}`
+})
 const heroImageSizes = '(min-width: 1280px) 35rem, (min-width: 1024px) 42vw, calc(100vw - 3rem)'
 const fallbackCopy = computed(() =>
   props.locale === 'ar'
@@ -107,6 +118,12 @@ function getHeroImageSrcset(imageUrl: string) {
   })
 }
 
+function slideIndicatorLabel(index: number) {
+  const position = index + 1
+
+  return props.locale === 'ar' ? `الانتقال إلى الشريحة ${position}` : `Go to slide ${position}`
+}
+
 function isInteractiveTarget(target: EventTarget | null) {
   return (
     target instanceof Element &&
@@ -161,6 +178,35 @@ function handleSlidePointerUp(event: PointerEvent) {
   goToSlideFromDrag(dragDistanceX)
 }
 
+function handleCarouselKeydown(event: KeyboardEvent) {
+  if (!hasMultipleSlides.value) {
+    return
+  }
+
+  if (event.key === 'Home') {
+    event.preventDefault()
+    goToSlide(0)
+    return
+  }
+
+  if (event.key === 'End') {
+    event.preventDefault()
+    goToSlide(props.slides.length - 1)
+    return
+  }
+
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault()
+    props.direction === 'rtl' ? goToNextSlide() : goToPreviousSlide()
+    return
+  }
+
+  if (event.key === 'ArrowRight') {
+    event.preventDefault()
+    props.direction === 'rtl' ? goToPreviousSlide() : goToNextSlide()
+  }
+}
+
 watch(
   () => props.slides,
   (slides) => {
@@ -180,10 +226,6 @@ watch(
   <section
     class="relative overflow-hidden rounded-[calc(var(--radius-large)+0.25rem)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container)] shadow-[var(--shadow-low)]"
   >
-    <div
-      class="absolute inset-0 bg-[linear-gradient(180deg,_var(--color-surface-container-low),_transparent_55%)] opacity-75"
-      aria-hidden="true"
-    />
     <div
       v-if="loading"
       class="relative grid min-h-[28rem] gap-8 px-6 py-7 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-10"
@@ -206,11 +248,16 @@ watch(
 
     <template v-else-if="activeSlide">
       <div
-        class="relative min-h-[23rem] touch-pan-y select-none overflow-hidden sm:min-h-[27rem] lg:grid lg:min-h-[28rem] lg:gap-10 lg:overflow-visible lg:px-10 lg:py-7 lg:grid-cols-[1.08fr_0.92fr] lg:items-center"
+        class="relative min-h-[23rem] touch-pan-y select-none overflow-hidden sm:min-h-[27rem] lg:grid lg:min-h-[28rem] lg:gap-10 lg:overflow-visible lg:px-10 lg:py-7 lg:grid-cols-[1.08fr_0.92fr] lg:items-start"
         :class="hasMultipleSlides ? (isDraggingSlide ? 'cursor-grabbing' : 'cursor-grab') : ''"
+        role="region"
+        aria-roledescription="carousel"
+        :aria-label="carouselRegionLabel"
+        :tabindex="hasMultipleSlides ? 0 : -1"
         @pointerdown="handleSlidePointerDown"
         @pointerup="handleSlidePointerUp"
         @pointercancel="resetDragState"
+        @keydown="handleCarouselKeydown"
       >
         <template v-if="hasMultipleSlides">
           <button
@@ -261,11 +308,11 @@ watch(
         </template>
 
         <div
-          class="relative z-10 flex min-h-[23rem] max-w-md flex-col justify-start px-4 pt-7 text-start sm:min-h-[27rem] sm:px-6 sm:pt-9 lg:block lg:min-h-0 lg:max-w-2xl lg:p-0"
+          class="relative z-10 flex min-h-[23rem] max-w-md flex-col justify-start px-4 pb-24 pt-7 text-start sm:min-h-[27rem] sm:px-6 sm:pb-28 sm:pt-9 lg:block lg:min-h-0 lg:max-w-2xl lg:p-0"
           :class="slideCopySpacingClass"
         >
           <div
-            class="w-fit max-w-[min(22rem,calc(100vw-3rem))] rounded-[var(--radius-large)] border border-[color-mix(in_srgb,var(--color-outline-variant)_72%,transparent)] bg-[color-mix(in_srgb,var(--color-surface)_88%,transparent)] p-3 shadow-[var(--shadow-low)] lg:max-w-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+            class="w-fit max-w-[min(22rem,calc(100vw-3rem))] rounded-[var(--radius-large)] border border-[color-mix(in_srgb,var(--color-outline-variant)_72%,transparent)] bg-[color-mix(in_srgb,var(--color-surface)_88%,transparent)] p-3 shadow-[var(--shadow-low)] backdrop-blur-[2px] lg:max-w-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none"
           >
             <p
               class="text-label inline-flex w-fit rounded-full border border-[color-mix(in_srgb,var(--color-on-primary)_22%,transparent)] bg-[color-mix(in_srgb,var(--color-surface)_86%,transparent)] px-3 py-1.5 font-medium text-[var(--color-primary)] shadow-[var(--shadow-low)] lg:border-[var(--color-outline-variant)] lg:bg-[var(--color-surface-container-low)] lg:px-4 lg:py-2 lg:shadow-none"
@@ -274,7 +321,7 @@ watch(
             </p>
 
             <h1
-              class="text-card-title mt-3 line-clamp-2 max-w-[18ch] font-semibold text-[var(--color-on-surface)] sm:text-section-title lg:mt-6 lg:line-clamp-3 lg:min-h-[3.48em] lg:max-w-[15ch] lg:text-hero-title"
+              class="text-card-title mt-3 line-clamp-2 max-w-[18ch] break-words font-semibold text-[var(--color-on-surface)] sm:text-section-title lg:mt-6 lg:line-clamp-3 lg:min-h-[3.48em] lg:max-w-[15ch] lg:text-hero-title"
             >
               {{ activeSlide.title }}
             </h1>
@@ -282,18 +329,21 @@ watch(
 
           <p
             v-if="activeSlide.description"
-            class="text-body-lg mt-6 hidden line-clamp-3 min-h-[5.2rem] max-w-[40rem] text-[var(--color-on-surface-variant)] lg:block"
+            class="text-body-lg mt-6 hidden line-clamp-3 min-h-[5.2rem] max-w-[36rem] text-[var(--color-on-surface-variant)] lg:block"
           >
             {{ activeSlide.description }}
           </p>
 
           <div
-            class="absolute z-20 flex flex-wrap items-center gap-3 lg:mt-6"
-            :class="mobileCtaAlignmentClass"
+            class="absolute z-20 flex max-w-[calc(100%-2rem)] flex-wrap items-center gap-3 lg:mt-6 sm:max-w-[calc(100%-3rem)]"
+            :class="[
+              mobileCtaAlignmentClass,
+              hasMultipleSlides ? 'bottom-20 sm:bottom-24 lg:bottom-auto' : '',
+            ]"
           >
             <RouterLink
               :to="activeSlide.ctaTarget"
-              class="text-control inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--color-primary)] px-6 font-semibold text-[var(--color-on-primary)] transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"
+              class="text-control inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--color-primary)] px-5 font-semibold text-[var(--color-on-primary)] transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 sm:px-6"
             >
               {{ activeSlide.ctaLabel }}
             </RouterLink>
@@ -345,25 +395,70 @@ watch(
 
         <div
           v-if="hasMultipleSlides"
-          class="absolute bottom-4 left-1/2 hidden -translate-x-1/2 items-center justify-center gap-2"
+          class="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--color-outline-variant)_72%,transparent)] bg-[color-mix(in_srgb,var(--color-surface)_70%,transparent)] px-2 py-1.5 backdrop-blur-[4px] lg:hidden"
         >
           <button
             type="button"
-            class="text-control inline-flex h-11 min-w-11 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 font-medium text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+            class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
             :aria-label="previousLabel"
             @click="goToPreviousSlide"
           >
-            {{ previousLabel }}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              class="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                :d="direction === 'rtl' ? 'M8 12h8 M12 8l4 4-4 4' : 'M16 12H8 M12 8l-4 4 4 4'"
+              />
+            </svg>
           </button>
+
+          <div class="flex items-center gap-1.5 px-1.5 py-1">
+            <button
+              v-for="(_, index) in slides"
+              :key="`mobile-slide-dot-${index}`"
+              type="button"
+              class="h-2.5 rounded-full transition duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface)]"
+              :class="
+                index === currentSlideIndex
+                  ? 'w-6 bg-[var(--color-primary)]'
+                  : 'w-2.5 bg-[var(--color-outline-variant)] hover:bg-[var(--color-primary)]'
+              "
+              :aria-label="slideIndicatorLabel(index)"
+              :aria-current="index === currentSlideIndex ? 'true' : undefined"
+              @click="goToSlide(index)"
+            />
+          </div>
 
           <button
             type="button"
-            class="text-control inline-flex h-11 min-w-11 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 font-medium text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+            class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
             :aria-label="nextLabel"
             @click="goToNextSlide"
           >
-            {{ nextLabel }}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              class="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                :d="direction === 'rtl' ? 'M16 12H8 M12 8l-4 4 4 4' : 'M8 12h8 M12 8l4 4-4 4'"
+              />
+            </svg>
           </button>
+
+          <p class="sr-only" aria-live="polite" aria-atomic="true">{{ slidePositionLabel }}</p>
         </div>
       </div>
     </template>

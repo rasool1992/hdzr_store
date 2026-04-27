@@ -44,11 +44,9 @@ const direction = computed(() => (props.locale === 'ar' ? 'rtl' : 'ltr'))
 const pageCopy = computed(() =>
   props.locale === 'ar'
     ? {
-        eyebrow: 'واجهة المتجر / الرئيسية',
         searchResultPrefix: 'آخر بحث:',
       }
     : {
-        eyebrow: 'Storefront / Home',
         searchResultPrefix: 'Last search:',
       },
 )
@@ -278,19 +276,6 @@ function handleAddToCart(product: StorefrontProduct) {
 <template>
   <main class="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
     <section class="space-y-10 sm:space-y-12">
-      <div
-        class="relative overflow-hidden rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-5 py-2 shadow-[var(--shadow-low)] w-fit"
-      >
-        <div
-          class="absolute inset-y-0 w-16 bg-[linear-gradient(90deg,_transparent,_var(--hero-glow),_transparent)]"
-          :class="direction === 'rtl' ? 'right-0' : 'left-0'"
-          aria-hidden="true"
-        />
-        <p class="text-label relative font-medium text-[var(--color-primary)]">
-          {{ pageCopy.eyebrow }}
-        </p>
-      </div>
-
       <HomeHeroSection :slides="heroSlides" :locale="locale" :direction="direction" />
 
       <FeaturedCategoriesSection :categories="featuredCategories" :locale="locale" />

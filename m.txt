@@ -1,10 +1,9 @@
 Recommended Actions
 
-$impeccable harden لإصلاح test setup وحالات focus.
-$impeccable optimize لتحسين صورة الهيرو وLCP.
-$impeccable adapt لضبط سلوك السحب مع RTL.
-$impeccable colorize لتحويل tokens إلى OKLCH.
-$impeccable polish كآخر تمريرة بعد الإصلاحات.
+[P1] $impeccable adapt — عكس موضع زر الإجراء للعربية إلى اليسار ومعالجة تموضعه بدون تداخل.
+[P1] $impeccable harden — إضافة وسائل تنقل واضحة للكاروسل على الموبايل (أزرار/نقاط).
+[P2] $impeccable polish — تقليل/حصر طبقة التعتيم لتجنب إخفاء الصورة.
+[P2] $impeccable polish — تمرير نهائي بعد الإصلاحات للتأكد من الاتساق البصري.
 
 
 WELCOME10   خصم 10% على السلة، حد أدنى 100,000

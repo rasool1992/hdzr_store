@@ -90,6 +90,7 @@ const availabilityFilter = ref<AvailabilityFilter>(getInitialAvailabilityFilter(
 const sortMode = ref<SortMode>(getInitialSortMode())
 const pageSize = ref<PageSize>(getInitialPageSize())
 const currentPage = ref(getInitialPage())
+const isMobileFiltersOpen = ref(false)
 
 const activeCategory = computed(() => {
   const slug = String(route.params.slug ?? '').trim()
@@ -139,6 +140,7 @@ const copy = computed(() =>
         of: 'من',
         previous: 'السابق',
         next: 'التالي',
+        filters: 'الفلاتر',
         allCategories: 'كل الفئات',
         emptyTitle: 'لا توجد منتجات في هذه الفئة',
         emptyDescription: 'غيّر كلمة البحث أو أزل فلتر التوفر لعرض منتجات أكثر.',
@@ -162,6 +164,7 @@ const copy = computed(() =>
         of: 'of',
         previous: 'Previous',
         next: 'Next',
+        filters: 'Filters',
         allCategories: 'All categories',
         emptyTitle: 'No products in this category',
         emptyDescription:
@@ -226,6 +229,15 @@ const pageStatusLabel = computed(
 )
 const canGoToPreviousPage = computed(() => currentPage.value > 1)
 const canGoToNextPage = computed(() => currentPage.value < totalPages.value)
+const activeFiltersCount = computed(
+  () =>
+    Number(availabilityFilter.value !== 'all') +
+    Number(sortMode.value !== 'recommended') +
+    Number(pageSize.value !== defaultPageSize),
+)
+const hasActiveFilters = computed(
+  () => Boolean(searchQuery.value.trim()) || activeFiltersCount.value > 0 || currentPage.value > 1,
+)
 
 watch(
   () => route.query,
@@ -237,7 +249,7 @@ watch(
     searchQuery.value = getSingleQueryValue(query.q).trim()
     availabilityFilter.value = isAvailabilityFilter(nextAvailability) ? nextAvailability : 'all'
     sortMode.value = isSortMode(nextSort) ? nextSort : 'recommended'
-    pageSize.value = isPageSize(nextPageSize) ? nextPageSize : getStoredPageSize()
+    pageSize.value = isPageSize(nextPageSize) ? nextPageSize : defaultPageSize
     currentPage.value = getInitialPage()
   },
 )
@@ -263,7 +275,7 @@ function buildQuery() {
     ...(availabilityFilter.value !== 'all' ? { availability: availabilityFilter.value } : {}),
     ...(sortMode.value !== 'recommended' ? { sort: sortMode.value } : {}),
     ...(currentPage.value > 1 ? { page: String(currentPage.value) } : {}),
-    pageSize: String(pageSize.value),
+    ...(pageSize.value !== defaultPageSize ? { pageSize: String(pageSize.value) } : {}),
   }
 }
 
@@ -311,12 +323,18 @@ function resetFilters() {
   searchQuery.value = ''
   availabilityFilter.value = 'all'
   sortMode.value = 'recommended'
+  pageSize.value = defaultPageSize
   currentPage.value = 1
+  isMobileFiltersOpen.value = false
   updateRoute()
 }
 
 function handleAddToCart(product: StorefrontProduct) {
   props.onAddToCart?.(product)
+}
+
+function toggleMobileFilters() {
+  isMobileFiltersOpen.value = !isMobileFiltersOpen.value
 }
 </script>
 
@@ -359,77 +377,109 @@ function handleAddToCart(product: StorefrontProduct) {
           role="search"
           @submit.prevent="submitSearch"
         >
-          <label
-            class="flex min-h-12 items-center gap-2 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 transition focus-within:border-[var(--color-primary)]"
-          >
-            <span class="sr-only">{{ copy.searchPlaceholder }}</span>
-            <svg
-              class="h-5 w-5 shrink-0 text-[var(--color-on-surface-variant)]"
-              viewBox="0 0 20 20"
-              fill="none"
-              aria-hidden="true"
+          <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2 lg:contents">
+            <label
+              class="flex min-h-12 items-center gap-2 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 transition focus-within:border-[var(--color-primary)]"
             >
-              <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.8" />
-              <path
-                d="m13 13 4 4"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-width="1.8"
+              <span class="sr-only">{{ copy.searchPlaceholder }}</span>
+              <svg
+                class="h-5 w-5 shrink-0 text-[var(--color-on-surface-variant)]"
+                viewBox="0 0 20 20"
+                fill="none"
+                aria-hidden="true"
+              >
+                <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.8" />
+                <path
+                  d="m13 13 4 4"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-width="1.8"
+                />
+              </svg>
+              <input
+                v-model="searchQuery"
+                type="search"
+                class="text-control w-full border-0 bg-transparent text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-on-surface-variant)]"
+                :placeholder="copy.searchPlaceholder"
+                :aria-label="copy.searchPlaceholder"
               />
-            </svg>
-            <input
-              v-model="searchQuery"
-              type="search"
-              class="text-control w-full border-0 bg-transparent text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-on-surface-variant)]"
-              :placeholder="copy.searchPlaceholder"
-              :aria-label="copy.searchPlaceholder"
-            />
-          </label>
+            </label>
 
-          <label class="grid gap-1.5">
-            <span class="text-label px-2 font-medium text-[var(--color-on-surface-variant)]">
-              {{ copy.availability }}
-            </span>
-            <select
-              v-model="availabilityFilter"
-              class="text-control min-h-12 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 text-[var(--color-on-surface)] outline-none transition focus:border-[var(--color-primary)]"
-              @change="updateFilters"
+            <button
+              type="button"
+              class="relative inline-flex h-12 w-12 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] lg:hidden"
+              :aria-label="copy.filters"
+              :aria-expanded="isMobileFiltersOpen"
+              aria-controls="category-products-filter-panel"
+              @click="toggleMobileFilters"
             >
-              <option value="all">{{ copy.allAvailability }}</option>
-              <option value="in-stock">{{ copy.inStock }}</option>
-              <option value="out-of-stock">{{ copy.outOfStock }}</option>
-            </select>
-          </label>
+              <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path
+                  d="M3 5h14M6 10h8M8.5 15h3"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-width="1.8"
+                />
+              </svg>
+              <span
+                v-if="activeFiltersCount"
+                class="absolute -top-1 -end-1 min-w-5 rounded-full bg-[var(--color-primary)] px-1.5 py-0.5 text-center text-caption font-semibold leading-none text-[var(--color-on-primary)]"
+              >
+                {{ activeFiltersCount }}
+              </span>
+            </button>
+          </div>
 
-          <label class="grid gap-1.5">
-            <span class="text-label px-2 font-medium text-[var(--color-on-surface-variant)]">
-              {{ copy.sort }}
-            </span>
-            <select
-              v-model="sortMode"
-              class="text-control min-h-12 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 text-[var(--color-on-surface)] outline-none transition focus:border-[var(--color-primary)]"
-              @change="updateFilters"
-            >
-              <option value="recommended">{{ copy.recommended }}</option>
-              <option value="price-asc">{{ copy.priceAsc }}</option>
-              <option value="price-desc">{{ copy.priceDesc }}</option>
-            </select>
-          </label>
+          <div
+            id="category-products-filter-panel"
+            class="gap-3 lg:contents"
+            :class="isMobileFiltersOpen ? 'grid' : 'hidden'"
+          >
+            <label class="grid gap-1.5">
+              <span class="text-label px-2 font-medium text-[var(--color-on-surface-variant)]">
+                {{ copy.availability }}
+              </span>
+              <select
+                v-model="availabilityFilter"
+                class="text-control min-h-12 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 text-[var(--color-on-surface)] outline-none transition focus:border-[var(--color-primary)]"
+                @change="updateFilters"
+              >
+                <option value="all">{{ copy.allAvailability }}</option>
+                <option value="in-stock">{{ copy.inStock }}</option>
+                <option value="out-of-stock">{{ copy.outOfStock }}</option>
+              </select>
+            </label>
 
-          <label class="grid gap-1.5">
-            <span class="text-label px-2 font-medium text-[var(--color-on-surface-variant)]">
-              {{ copy.pageSize }}
-            </span>
-            <select
-              v-model.number="pageSize"
-              class="text-control min-h-12 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 text-[var(--color-on-surface)] outline-none transition focus:border-[var(--color-primary)]"
-              @change="updatePageSize"
-            >
-              <option v-for="option in pageSizeOptions" :key="option" :value="option">
-                {{ option }}
-              </option>
-            </select>
-          </label>
+            <label class="grid gap-1.5">
+              <span class="text-label px-2 font-medium text-[var(--color-on-surface-variant)]">
+                {{ copy.sort }}
+              </span>
+              <select
+                v-model="sortMode"
+                class="text-control min-h-12 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 text-[var(--color-on-surface)] outline-none transition focus:border-[var(--color-primary)]"
+                @change="updateFilters"
+              >
+                <option value="recommended">{{ copy.recommended }}</option>
+                <option value="price-asc">{{ copy.priceAsc }}</option>
+                <option value="price-desc">{{ copy.priceDesc }}</option>
+              </select>
+            </label>
+
+            <label class="grid gap-1.5">
+              <span class="text-label px-2 font-medium text-[var(--color-on-surface-variant)]">
+                {{ copy.pageSize }}
+              </span>
+              <select
+                v-model.number="pageSize"
+                class="text-control min-h-12 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-4 text-[var(--color-on-surface)] outline-none transition focus:border-[var(--color-primary)]"
+                @change="updatePageSize"
+              >
+                <option v-for="option in pageSizeOptions" :key="option" :value="option">
+                  {{ option }}
+                </option>
+              </select>
+            </label>
+          </div>
         </form>
       </div>
 
@@ -449,8 +499,10 @@ function handleAddToCart(product: StorefrontProduct) {
           </p>
         </div>
         <button
+          v-if="hasActiveFilters"
           type="button"
-          class="text-control inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-5 font-medium text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+          class="text-control min-h-11 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-5 font-medium text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] lg:inline-flex"
+          :class="isMobileFiltersOpen ? 'hidden' : 'inline-flex'"
           @click="resetFilters"
         >
           {{ copy.reset }}
@@ -504,6 +556,7 @@ function handleAddToCart(product: StorefrontProduct) {
             {{ copy.emptyDescription }}
           </p>
           <button
+            v-if="hasActiveFilters"
             type="button"
             class="text-control mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--color-primary)] px-5 font-semibold text-[var(--color-on-primary)] transition hover:opacity-90"
             @click="resetFilters"

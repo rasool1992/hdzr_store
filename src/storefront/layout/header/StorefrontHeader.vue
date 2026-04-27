@@ -341,6 +341,15 @@ onBeforeUnmount(() => {
                 :aria-label="categoriesPanelLabel"
               >
                 <ul class="flex flex-col gap-1">
+                  <li>
+                    <RouterLink
+                      to="/categories"
+                      class="block rounded-[var(--radius-medium)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-3 py-2.5 text-control font-semibold text-[var(--color-primary)] transition hover:border-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                      @click="closeDesktopOverlays"
+                    >
+                      {{ allCategoriesLabel }}
+                    </RouterLink>
+                  </li>
                   <li v-for="category in categories" :key="category.id">
                     <RouterLink
                       :to="category.href"
@@ -353,15 +362,6 @@ onBeforeUnmount(() => {
                       @click="closeDesktopOverlays"
                     >
                       {{ category.name }}
-                    </RouterLink>
-                  </li>
-                  <li>
-                    <RouterLink
-                      to="/categories"
-                      class="block rounded-[var(--radius-medium)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-3 py-2.5 text-control font-semibold text-[var(--color-primary)] transition hover:border-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-                      @click="closeDesktopOverlays"
-                    >
-                      {{ allCategoriesLabel }}
                     </RouterLink>
                   </li>
                 </ul>
@@ -422,14 +422,29 @@ onBeforeUnmount(() => {
             <div
               class="flex items-center gap-2 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] p-1.5"
             >
-              <button
-                type="button"
-                class="inline-flex h-11 items-center justify-center rounded-full border border-transparent bg-[var(--color-surface-container-low)] px-3 text-label font-medium text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-                :aria-label="direction === 'rtl' ? 'تغيير اللغة' : 'Change language'"
-                @click="emit('toggleLocale')"
+              <RouterLink
+                :to="cartHref"
+                class="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-transparent bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                :aria-label="direction === 'rtl' ? 'السلة' : 'Cart'"
               >
-                {{ localeLabel }}
-              </button>
+                <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path
+                    d="M3 4h1.1c.4 0 .8.3.9.7L5.8 8h8.9c.7 0 1.2.7 1 1.4l-1 3.3a1 1 0 0 1-1 .7H7.2a1 1 0 0 1-1-.7L4.4 5.5M7.5 16a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm7 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="1.6"
+                  />
+                </svg>
+
+                <span
+                  v-if="cartItemCount > 0"
+                  class="absolute -top-1.5 min-w-5 rounded-full bg-[var(--color-primary)] px-1.5 py-0.5 text-center text-caption font-semibold leading-none text-[var(--color-on-primary)]"
+                  :class="cartBadgePositionClass"
+                >
+                  {{ cartCountLabel }}
+                </span>
+              </RouterLink>
 
               <button
                 type="button"
@@ -464,50 +479,35 @@ onBeforeUnmount(() => {
                 <span class="sr-only">{{ themeLabel }}</span>
               </button>
 
-              <RouterLink
-                :to="cartHref"
-                class="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-transparent bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-                :aria-label="direction === 'rtl' ? 'السلة' : 'Cart'"
+              <button
+                type="button"
+                class="inline-flex h-11 items-center justify-center rounded-full border border-transparent bg-[var(--color-surface-container-low)] px-3 text-label font-medium text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                :aria-label="direction === 'rtl' ? 'تغيير اللغة' : 'Change language'"
+                @click="emit('toggleLocale')"
               >
-                <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <path
-                    d="M3 4h1.1c.4 0 .8.3.9.7L5.8 8h8.9c.7 0 1.2.7 1 1.4l-1 3.3a1 1 0 0 1-1 .7H7.2a1 1 0 0 1-1-.7L4.4 5.5M7.5 16a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm7 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="1.6"
-                  />
-                </svg>
-
-                <span
-                  v-if="cartItemCount > 0"
-                  class="absolute -top-1.5 min-w-5 rounded-full bg-[var(--color-primary)] px-1.5 py-0.5 text-center text-caption font-semibold leading-none text-[var(--color-on-primary)]"
-                  :class="cartBadgePositionClass"
-                >
-                  {{ cartCountLabel }}
-                </span>
-              </RouterLink>
+                {{ localeLabel }}
+              </button>
             </div>
           </div>
         </div>
       </div>
 
       <div class="hidden md:block">
-        <div class="flex min-h-[4.5rem] items-center justify-between gap-4 py-3 xl:hidden">
+        <div class="flex min-h-16 items-center justify-between gap-3 py-2.5 xl:hidden">
           <RouterLink
             :to="store.homeHref"
-            class="inline-flex min-w-0 items-center gap-3 rounded-[calc(var(--radius-medium)+0.15rem)] px-2 py-1.5 text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container-low)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+            class="inline-flex min-w-0 items-center gap-2.5 rounded-[calc(var(--radius-medium)+0.15rem)] px-1.5 py-1 text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container-low)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
             :aria-label="store.name"
           >
             <img
               v-if="store.logoUrl"
               :src="store.logoUrl"
               :alt="store.name"
-              class="h-11 w-11 rounded-[var(--radius-medium)] border border-[var(--color-outline-variant)] object-cover"
+              class="h-10 w-10 rounded-[var(--radius-medium)] border border-[var(--color-outline-variant)] object-cover"
             />
             <div
               v-else
-              class="flex h-11 w-11 items-center justify-center rounded-[var(--radius-medium)] bg-[var(--color-surface-container-high)] text-card-title font-semibold text-[var(--color-on-surface)]"
+              class="flex h-10 w-10 items-center justify-center rounded-[var(--radius-medium)] bg-[var(--color-surface-container-high)] text-card-title font-semibold text-[var(--color-on-surface)]"
               aria-hidden="true"
             >
               {{ brandInitial }}
@@ -524,23 +524,23 @@ onBeforeUnmount(() => {
           </RouterLink>
 
           <div
-            class="flex shrink-0 items-center gap-2 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] p-1.5"
+            class="flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] p-1"
             role="group"
             :aria-label="mobileActionsAriaLabel"
           >
             <button
               type="button"
-              class="inline-flex h-11 items-center justify-center rounded-full border border-transparent bg-[var(--color-surface-container-low)] px-3 text-label font-medium text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              class="order-3 inline-flex h-10 items-center justify-center rounded-full border border-transparent bg-[var(--color-surface-container-low)] px-3 text-label font-medium text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               :aria-label="direction === 'rtl' ? 'تغيير اللغة' : 'Change language'"
               @click="emit('toggleLocale')"
             >
               {{ localeLabel }}
             </button>
 
-            <div class="relative" data-header-tablet-search>
+            <div class="relative order-4" data-header-tablet-search>
               <button
                 type="button"
-                class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-transparent bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-transparent bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 :aria-label="direction === 'rtl' ? 'فتح البحث' : 'Open search'"
                 :aria-expanded="isTabletSearchOpen"
                 aria-controls="tablet-store-search-panel"
@@ -601,7 +601,7 @@ onBeforeUnmount(() => {
 
             <button
               type="button"
-              class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-transparent bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              class="order-2 inline-flex h-10 w-10 items-center justify-center rounded-full border border-transparent bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               :aria-label="themeMode === 'light' ? 'تفعيل الوضع الداكن' : 'تفعيل الوضع الفاتح'"
               @click="emit('toggleTheme')"
             >
@@ -634,7 +634,7 @@ onBeforeUnmount(() => {
 
             <RouterLink
               :to="cartHref"
-              class="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-transparent bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              class="relative order-1 inline-flex h-10 w-10 items-center justify-center rounded-full border border-transparent bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               :aria-label="direction === 'rtl' ? 'السلة' : 'Cart'"
             >
               <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -785,6 +785,15 @@ onBeforeUnmount(() => {
               :aria-label="categoriesPanelLabel"
             >
               <ul class="grid grid-cols-2 gap-2">
+                <li>
+                  <RouterLink
+                    to="/categories"
+                    class="block rounded-[var(--radius-medium)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-3 py-2.5 text-control font-semibold text-[var(--color-primary)] transition hover:border-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                    @click="closeDesktopOverlays"
+                  >
+                    {{ allCategoriesLabel }}
+                  </RouterLink>
+                </li>
                 <li v-for="category in categories" :key="category.id">
                   <RouterLink
                     :to="category.href"
@@ -799,36 +808,27 @@ onBeforeUnmount(() => {
                     {{ category.name }}
                   </RouterLink>
                 </li>
-                <li>
-                  <RouterLink
-                    to="/categories"
-                    class="block rounded-[var(--radius-medium)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-3 py-2.5 text-control font-semibold text-[var(--color-primary)] transition hover:border-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-                    @click="closeDesktopOverlays"
-                  >
-                    {{ allCategoriesLabel }}
-                  </RouterLink>
-                </li>
               </ul>
             </nav>
           </div>
         </div>
       </div>
 
-      <div class="flex min-h-[4.5rem] items-center justify-between gap-3 py-3 md:hidden">
+      <div class="flex min-h-14 items-center justify-between gap-2 py-2 md:hidden">
         <RouterLink
           :to="store.homeHref"
-          class="inline-flex min-w-0 items-center gap-3 rounded-[calc(var(--radius-medium)+0.15rem)] px-2 py-1.5 text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container-low)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+          class="inline-flex min-w-0 items-center gap-2 rounded-[calc(var(--radius-medium)+0.15rem)] px-1 py-1 text-[var(--color-on-surface)] transition hover:bg-[var(--color-surface-container-low)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
           :aria-label="store.name"
         >
           <img
             v-if="store.logoUrl"
             :src="store.logoUrl"
             :alt="store.name"
-            class="h-11 w-11 rounded-[var(--radius-medium)] border border-[var(--color-outline-variant)] object-cover"
+            class="h-9 w-9 rounded-[var(--radius-medium)] border border-[var(--color-outline-variant)] object-cover"
           />
           <div
             v-else
-            class="flex h-11 w-11 items-center justify-center rounded-[var(--radius-medium)] bg-[var(--color-surface-container-high)] text-card-title font-semibold text-[var(--color-on-surface)]"
+            class="flex h-9 w-9 items-center justify-center rounded-[var(--radius-medium)] bg-[var(--color-surface-container-high)] text-card-title font-semibold text-[var(--color-on-surface)]"
             aria-hidden="true"
           >
             {{ brandInitial }}
@@ -845,13 +845,13 @@ onBeforeUnmount(() => {
         </RouterLink>
 
         <div
-          class="flex items-center gap-2 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] p-1.5"
+          class="flex items-center gap-1 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] p-1"
           role="group"
           :aria-label="mobileActionsAriaLabel"
         >
           <button
             type="button"
-            class="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-medium)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+            class="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-medium)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
             :aria-label="direction === 'rtl' ? 'فتح البحث' : 'Open search'"
             @click="toggleMobileSearch"
           >
@@ -868,7 +868,7 @@ onBeforeUnmount(() => {
 
           <RouterLink
             :to="cartHref"
-            class="relative inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-medium)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+            class="relative inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-medium)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
             :aria-label="direction === 'rtl' ? 'السلة' : 'Cart'"
           >
             <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -892,7 +892,7 @@ onBeforeUnmount(() => {
 
           <button
             type="button"
-            class="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-medium)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+            class="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-medium)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
             :aria-label="mobileMenuButtonLabel"
             :aria-expanded="isMobileMenuOpen"
             aria-controls="mobile-store-menu"
@@ -988,6 +988,13 @@ onBeforeUnmount(() => {
 
             <div class="flex flex-wrap gap-2">
               <RouterLink
+                to="/categories"
+                class="rounded-full border border-[var(--color-primary)] bg-[var(--color-surface-container-low)] px-3 py-2 text-label font-semibold text-[var(--color-primary)] transition hover:bg-[var(--color-surface-container-high)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                @click="closeMobileOverlays"
+              >
+                {{ allCategoriesLabel }}
+              </RouterLink>
+              <RouterLink
                 v-for="category in categories"
                 :key="category.id"
                 :to="category.href"
@@ -1000,13 +1007,6 @@ onBeforeUnmount(() => {
                 @click="closeMobileOverlays"
               >
                 {{ category.name }}
-              </RouterLink>
-              <RouterLink
-                to="/categories"
-                class="rounded-full border border-[var(--color-primary)] bg-[var(--color-surface-container-low)] px-3 py-2 text-label font-semibold text-[var(--color-primary)] transition hover:bg-[var(--color-surface-container-high)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-                @click="closeMobileOverlays"
-              >
-                {{ allCategoriesLabel }}
               </RouterLink>
             </div>
           </section>
@@ -1032,17 +1032,17 @@ onBeforeUnmount(() => {
             <button
               type="button"
               class="inline-flex min-h-12 items-center justify-center rounded-[var(--radius-medium)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-3 text-label font-medium text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-              @click="emit('toggleLocale')"
+              @click="emit('toggleTheme')"
             >
-              {{ localeLabel }}
+              {{ mobileThemeLabel }}
             </button>
 
             <button
               type="button"
               class="inline-flex min-h-12 items-center justify-center rounded-[var(--radius-medium)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-3 text-label font-medium text-[var(--color-on-surface)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-              @click="emit('toggleTheme')"
+              @click="emit('toggleLocale')"
             >
-              {{ mobileThemeLabel }}
+              {{ localeLabel }}
             </button>
           </div>
         </div>

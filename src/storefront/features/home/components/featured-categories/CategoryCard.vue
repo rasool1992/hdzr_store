@@ -44,7 +44,8 @@ const imageSrcset = computed(() =>
 <template>
   <RouterLink
     :to="`/categories/${category.slug}`"
-    class="group relative flex min-w-[13rem] flex-col gap-4 overflow-hidden rounded-[calc(var(--radius-large)+0.1rem)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container)] p-4 shadow-[var(--shadow-low)] transition hover:-translate-y-0.5 hover:border-[var(--color-outline)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] sm:min-w-0"
+    
+    class="group relative flex min-w-[13rem] flex-col gap-4 overflow-hidden rounded-[calc(var(--radius-large)+0.1rem)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container)] p-4 shadow-[var(--shadow-low)] transition hover:shadow-[var(--shadow-medium)] hover:ring-1 hover:ring-[color-mix(in_srgb,var(--color-outline)_68%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] sm:min-w-0"
   >
     <div
       class="flex h-24 items-center justify-center overflow-hidden rounded-[calc(var(--radius-medium)+0.15rem)] bg-[var(--color-surface-container-low)]"
